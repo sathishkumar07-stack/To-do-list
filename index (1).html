@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interactive To-Do List | Sathish Kumar S</title>
+<meta name="claude:search" content="Interactive to-do list web app with a teal and amber aurora design. Add tasks with the Add button or Enter key, tick them complete, double-click to edit, delete, filter by all, active or completed, and watch a progress bar. Tasks stay saved after reload. Also called a task manager or daily planner.">
+<style>
+:root{
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg1:#ecfdf5;--bg2:#cffafe;--glow1:rgba(251,191,36,.35);--glow2:rgba(45,212,191,.35);
+  --card:rgba(255,255,255,.72);--item:rgba(255,255,255,.8);--text:#052e2b;--muted:#4b6b68;--border:rgba(5,46,43,.14);
+  --a1:#0d9488;--a2:#d97706;--ok:#0d9488;--danger:#e11d48;--on:#ffffff;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg1:#04201e;--bg2:#0b3a3a;--glow1:rgba(251,191,36,.18);--glow2:rgba(45,212,191,.22);
+  --card:rgba(10,40,40,.72);--item:rgba(255,255,255,.05);--text:#e8fbf8;--muted:#8fb5b0;--border:rgba(255,255,255,.12);
+  --a1:#2dd4bf;--a2:#fbbf24;--ok:#2dd4bf;--danger:#fb7185;--on:#04201e;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:1.5rem 1rem 3rem;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);
+  background:radial-gradient(circle at 10% 0%,var(--glow1),transparent 45%),radial-gradient(circle at 95% 100%,var(--glow2),transparent 50%),linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed}
+.app{width:min(540px,100%);margin-top:1rem;background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:28px;padding:1.6rem;box-shadow:0 24px 70px rgba(0,30,30,.25)}
+.eyebrow{margin:0;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--a2);font-weight:700}
+h1{margin:.2rem 0 .3rem;font-size:1.9rem;letter-spacing:-.02em}
+.date{margin:0;color:var(--muted);font-size:.95rem}
+.progress{margin:1.3rem 0 1.4rem}
+.progress .row{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:.45rem}
+.track{height:10px;border-radius:99px;background:var(--border);overflow:hidden}
+#fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .4s ease}
+.add{display:flex;gap:.6rem;background:var(--item);border:1.5px solid var(--border);border-radius:18px;padding:.4rem;transition:border-color .2s}
+.add:focus-within{border-color:var(--a1)}
+.add input{flex:1;min-width:0;border:none;background:transparent;color:var(--text);font:inherit;padding:.6rem .8rem}
+.add input:focus{outline:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+#addBtn{width:46px;height:46px;border:none;border-radius:14px;font-size:1.6rem;line-height:1;color:var(--on);background:linear-gradient(135deg,var(--a1),var(--a2));transition:transform .15s}
+#addBtn:hover{transform:rotate(90deg) scale(1.05)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:1.3rem 0 1rem;padding:4px;border-radius:14px;background:var(--item);border:1px solid var(--border)}
+.seg button{padding:.5rem;border:none;border-radius:10px;background:transparent;color:var(--muted);font-size:.9rem;font-weight:600}
+.seg button.active{background:linear-gradient(135deg,var(--a1),var(--a2));color:var(--on)}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.55rem}
+li{display:flex;align-items:center;gap:.8rem;padding:.8rem .9rem;background:var(--item);border:1px solid var(--border);border-radius:16px;animation:pop .28s ease}
+li span{flex:1;word-break:break-word;cursor:text}
+li.done span{text-decoration:line-through;color:var(--muted)}
+li input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid var(--a1);cursor:pointer;display:grid;place-items:center;transition:background .2s}
+li input[type=checkbox]::after{content:"✓";color:var(--on);font-size:.9rem;font-weight:700;transform:scale(0);transition:transform .15s}
+li input[type=checkbox]:checked{background:var(--ok)}
+li input[type=checkbox]:checked::after{transform:scale(1)}
+.edit{flex:1;min-width:0;font:inherit;color:var(--text);background:transparent;border:none;border-bottom:2px solid var(--a2);padding:.1rem 0}
+.edit:focus{outline:none}
+.del{border:none;background:transparent;color:var(--danger);font-size:1.1rem;padding:.35rem .55rem;border-radius:10px}
+.del:hover{background:color-mix(in srgb,var(--danger) 16%,transparent)}
+.empty{justify-content:center;flex-direction:column;text-align:center;border:1.5px dashed var(--border);background:transparent;color:var(--muted);padding:1.8rem 1rem}
+.empty b{display:block;font-size:2rem;margin-bottom:.3rem}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:1.2rem;gap:.6rem;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+#clearBtn{border:1px solid var(--border);background:transparent;color:var(--danger);padding:.35rem .8rem;border-radius:999px;font-size:.85rem}
+.tip{width:100%;margin:.2rem 0 0;font-size:.8rem;text-align:center;opacity:.8}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){li{animation:none}#fill,#addBtn{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <p class="eyebrow" id="greeting">Hello</p>
+    <h1>Today’s Focus</h1>
+    <p class="date" id="today"></p>
+  </header>
+
+  <section class="progress" aria-label="Progress">
+    <div class="row"><span id="doneText">0 of 0 done</span><span id="pct">0%</span></div>
+    <div class="track"><div id="fill"></div></div>
+  </section>
+
+  <div class="add">
+    <label for="taskInput" hidden>New task</label>
+    <input id="taskInput" type="text" placeholder="Add a new task…" maxlength="120" autocomplete="off">
+    <button id="addBtn" type="button" aria-label="Add task">+</button>
+  </div>
+
+  <nav class="seg" aria-label="Filter tasks">
+    <button type="button" data-filter="all" class="active">All</button>
+    <button type="button" data-filter="active">Active</button>
+    <button type="button" data-filter="done">Done</button>
+  </nav>
+
+  <ul id="list" aria-live="polite"></ul>
+
+  <footer class="foot">
+    <span id="count">0 tasks left</span>
+    <button id="clearBtn" type="button">Clear completed</button>
+    <p class="tip">Tip: double-tap a task to edit it. Press Enter to save.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var KEY = "todo.tasks.v1";
+  var input = document.getElementById("taskInput"), addBtn = document.getElementById("addBtn");
+  var list = document.getElementById("list"), count = document.getElementById("count");
+  var clearBtn = document.getElementById("clearBtn"), filterBtns = document.querySelectorAll(".seg button");
+  var fill = document.getElementById("fill"), pct = document.getElementById("pct"), doneText = document.getElementById("doneText");
+  var filter = "all", editingId = null, tasks = load();
+
+  /* greeting + date */
+  var now = new Date(), hr = now.getHours();
+  document.getElementById("greeting").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  document.getElementById("today").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+
+  /* LocalStorage persistence */
+  function load() {
+    try { var r = localStorage.getItem(KEY), d = r ? JSON.parse(r) : []; return Array.isArray(d) ? d : []; }
+    catch (e) { return []; }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {} }
+
+  /* DOM manipulation */
+  function render() {
+    list.innerHTML = "";
+    var shown = tasks.filter(function (t) { return filter === "all" || (filter === "done" ? t.done : !t.done); });
+    if (!shown.length) {
+      var e = document.createElement("li");
+      e.className = "empty";
+      e.innerHTML = "<b>✨</b>";
+      e.appendChild(document.createTextNode(tasks.length ? "Nothing in this view." : "All clear! Add your first task above."));
+      list.appendChild(e);
+    }
+    shown.forEach(function (t) {
+      var li = document.createElement("li");
+      li.dataset.id = t.id;
+      if (t.done) li.classList.add("done");
+      var box = document.createElement("input");
+      box.type = "checkbox"; box.checked = t.done; box.setAttribute("aria-label", "Mark task complete");
+      li.appendChild(box);
+      if (editingId === t.id) {
+        var ed = document.createElement("input");
+        ed.type = "text"; ed.className = "edit"; ed.value = t.text; ed.maxLength = 120;
+        li.appendChild(ed);
+      } else {
+        var s = document.createElement("span"); s.textContent = t.text; li.appendChild(s);
+      }
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "del"; del.setAttribute("aria-label", "Delete task"); del.textContent = "✕";
+      li.appendChild(del);
+      list.appendChild(li);
+      if (editingId === t.id) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
+    });
+    var total = tasks.length, done = tasks.filter(function (t) { return t.done; }).length, left = total - done;
+    var p = total ? Math.round(done / total * 100) : 0;
+    fill.style.width = p + "%"; pct.textContent = p + "%";
+    doneText.textContent = done + " of " + total + " done";
+    count.textContent = left + (left === 1 ? " task left" : " tasks left");
+  }
+
+  function addTask() {
+    var v = input.value.trim();
+    if (!v) { input.focus(); return; }
+    tasks.unshift({ id: Date.now() + "" + Math.floor(Math.random() * 1000), text: v, done: false });
+    input.value = ""; save(); render(); input.focus();
+  }
+
+  function commitEdit(li, ed, cancel) {
+    if (editingId === null) return;
+    var v = ed.value.trim(), id = editingId;
+    editingId = null;
+    if (!cancel && v) tasks.forEach(function (t) { if (t.id === id) t.text = v; });
+    save(); render();
+  }
+
+  /* Event listeners: click + Enter key */
+  addBtn.addEventListener("click", addTask);
+  input.addEventListener("keydown", function (e) { if (e.key === "Enter") addTask(); });
+
+  list.addEventListener("change", function (e) {
+    var li = e.target.closest("li[data-id]");
+    if (!li || e.target.type !== "checkbox") return;
+    tasks.forEach(function (t) { if (t.id === li.dataset.id) t.done = e.target.checked; });
+    save(); render();
+  });
+  list.addEventListener("click", function (e) {
+    var li = e.target.closest("li[data-id]");
+    if (!li || !e.target.classList.contains("del")) return;
+    tasks = tasks.filter(function (t) { return t.id !== li.dataset.id; });
+    save(); render();
+  });
+  list.addEventListener("dblclick", function (e) {
+    var li = e.target.closest("li[data-id]");
+    if (!li || e.target.tagName !== "SPAN") return;
+    editingId = li.dataset.id; render();
+  });
+  list.addEventListener("keydown", function (e) {
+    if (!e.target.classList.contains("edit")) return;
+    if (e.key === "Enter") commitEdit(null, e.target, false);
+    if (e.key === "Escape") commitEdit(null, e.target, true);
+  });
+  list.addEventListener("focusout", function (e) {
+    if (e.target.classList.contains("edit")) commitEdit(null, e.target, false);
+  });
+
+  clearBtn.addEventListener("click", function () {
+    tasks = tasks.filter(function (t) { return !t.done; }); save(); render();
+  });
+  filterBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      filter = b.dataset.filter;
+      filterBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
